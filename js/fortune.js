@@ -50,6 +50,14 @@
       + 0.059 * s(2 * D - 2 * Mp) + 0.057 * s(2 * D - M - Mp) + 0.053 * s(2 * D + Mp) + 0.046 * s(2 * D - M) - 0.041 * s(M - Mp)
       - 0.035 * s(D) - 0.031 * s(M + Mp), 360);
   }
+  // その日（日本時間0時〜24時）に新月・満月の瞬間があるか
+  function moonEvent(y, m, d) {
+    const el = h => mod(moonLongitude(jdJST(y, m, d, h)) - sunLongitude(jdJST(y, m, d, h)), 360);
+    const e0 = el(0), e1 = el(24);
+    if (e0 > 300 && e1 < 60) return 'new';
+    if (e0 < 180 && e1 >= 180) return 'full';
+    return null;
+  }
   function moonPhase(y, m, d) {
     const jd = jdJST(y, m, d, 21);
     const e = mod(moonLongitude(jd) - sunLongitude(jd), 360);
@@ -60,6 +68,7 @@
   }
 
   /* ---------- 四柱推命 ---------- */
+  function nextDay(y, m, d) { const t = new Date(Date.UTC(y, m - 1, d + 1)); return [t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate()]; }
   function pillarName(i) { return STEMS[i % 10] + BRANCHES[i % 12]; }
   function pillarIndex(s, b) { for (let i = 0; i < 60; i++) if (i % 10 === s && i % 12 === b) return i; return 0; }
   function dayPillar(y, m, d) { return mod(jdn(y, m, d) + 49, 60); } // 2000-01-01 = 戊午(54)
@@ -86,7 +95,8 @@
     let hIdx = null;
     if (hasTime) {
       const hb = Math.floor((h + 1) / 2) % 12;
-      const hs = mod((ds % 5) * 2 + hb, 10);
+      const dsH = h >= 23 ? dayPillar(...nextDay(b.y, b.m, b.d)) % 10 : ds; // 23時台は翌日の子の刻
+      const hs = mod((dsH % 5) * 2 + hb, 10);
       hIdx = pillarIndex(hs, hb);
     }
     const pillars = [
@@ -128,7 +138,8 @@
     return b;
   }
   function kyusei(b) {
-    const sm = solarMonth(b.y, b.m, b.d, 12);
+    const hasTime = b.h !== null && b.h !== undefined && b.h !== '';
+    const sm = solarMonth(b.y, b.m, b.d, hasTime ? +b.h : 12, hasTime ? +(b.mi || 0) : 0);
     const honmei = yearStar(sm.sajuYear);
     const getsumei = monthStar(honmei, sm.idx);
     return { honmei, getsumei, name: STAR_NAMES[honmei], getsumeiName: STAR_NAMES[getsumei] };
@@ -204,28 +215,40 @@
     Object.assign(strokeMap, EXTRA);
   }
   function kanaToHira(c) { const code = c.charCodeAt(0); return (code >= 0x30a1 && code <= 0x30f6) ? String.fromCharCode(code - 0x60) : c; }
+  // 英字の画数（姓名判断でよく使われる数え方）
+  const LATIN = { A: 3, B: 3, C: 1, D: 2, E: 4, F: 3, G: 3, H: 3, I: 1, J: 2, K: 3, L: 2, M: 4, N: 3, O: 1, P: 2, Q: 2, R: 3, S: 1, T: 2, U: 1, V: 2, W: 4, X: 2, Y: 3, Z: 3 };
+  const DIGIT = { 0: 1, 1: 1, 2: 1, 3: 1, 4: 2, 5: 2, 6: 1, 7: 1, 8: 1, 9: 1 };
   function strokeOf(ch, prev) {
     if (!strokeMap) buildStrokeMap();
-    if (ch === '々' || ch === 'ゝ' || ch === 'ヽ') return prev || 3;
+    if (ch === '々' || ch === 'ゝ' || ch === 'ヽ' || ch === 'ゞ' || ch === 'ヾ') return prev || 3;
+    if (ch === 'ヶ' || ch === 'ヵ') return ch === 'ヶ' ? 3 : 2;
+    if (ch === '〆') return 2;
+    if (LATIN[ch.toUpperCase()]) return LATIN[ch.toUpperCase()];
+    if (DIGIT[ch] !== undefined) return DIGIT[ch];
     if (strokeMap[ch]) return strokeMap[ch];
     if (KANA[ch]) return KANA[ch];
-    const h = kanaToHira(ch);
-    if (KANA[h] && h !== ch) return KANA[ch] || KANA[h];
-    if (DAKU[h]) return (KANA[DAKU[h]] || 0) + 2;
-    if (HANDAKU[h]) return (KANA[HANDAKU[h]] || 0) + 1;
-    if (SMALL[h]) return KANA[SMALL[h]] || 0;
+    const h = kanaToHira(ch), kata = h !== ch;
+    const back = c => kata ? String.fromCharCode(c.charCodeAt(0) + 0x60) : c; // ひらがな→元の文字の種類
+    if (DAKU[h]) return (KANA[back(DAKU[h])] || 0) + 2;
+    if (HANDAKU[h]) return (KANA[back(HANDAKU[h])] || 0) + 1;
+    if (SMALL[h]) return KANA[back(SMALL[h])] || 0;
     if (ch === 'ヴ') return 5;
     return 0; // 不明
   }
   // 旧字体（熊崎式）：旧字に置きかえ、氵→水4・艹→艸6・阝→阜8/邑7・辶→7 などの元の形で数え、漢数字は数の値で数える
-  let kyuMap = null, kyuDelta = null;
-  const KFIX = { 郎: 14, 郞: 14, 辺: 22, 邊: 22, 寛: 15, 寬: 15, 遥: 17, 遙: 17 }; // 部首表からずれる定番の字
+  let kyuMap = null, kyuDelta = null, kyuExtra = null, kyuNoFull = '';
+  // 互換漢字などで表からずれる定番の字（熊崎式の通説）
+  const KFIX = { 郎: 14, 郞: 14, 辺: 22, 邊: 22, 寛: 15, 寬: 15, 遥: 17, 遙: 17, 海: 11, 梅: 11, 敏: 11, 繁: 17, 都: 16, 渚: 13, 諸: 16, 著: 15, 暑: 13, 者: 9, 署: 14, 隆: 17, 歩: 7, 朗: 11, 祐: 10, 福: 14, 神: 10, 祥: 11, 禎: 14, 薫: 20, 薰: 20,
+    狩: 10, 猛: 12, 獅: 14, 独: 17, 獨: 17, 狐: 9, 猫: 12, 拝: 9, 拜: 9, 瀬: 20, 瀨: 20, 温: 14, 溫: 14, 潜: 16, 潛: 16, 亀: 16, 龜: 16,
+    蔵: 20, 藏: 20, 状: 8, 狀: 8, 才: 3, 郷: 17, 鄕: 17, 黄: 12, 黃: 12, 毎: 7, 每: 7, 視: 12, 巌: 23, 巖: 23, 芽: 10, 雅: 12,
+    華: 14, 蘭: 23, 観: 25, 觀: 25, 権: 22, 權: 22, 歓: 22, 歡: 22, 狛: 9, 猿: 14, 狼: 11, 狭: 11, 狹: 11, 嘱: 24, 囑: 24, 犯: 6, 狂: 8, 狙: 9, 狗: 9, 狸: 11, 猶: 13, 獄: 15, 獲: 18, 猟: 19, 獵: 19, 猪: 13, 豬: 16, 狐: 9, 猫: 12, 独: 17, 狢: 10, 狡: 10, 猥: 13, 猾: 14, 獏: 15, 猩: 13, 狽: 11, 猜: 12, 獺: 20 };
   const NUMERAL = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
   function buildKyu() {
     const raw = (typeof KYUJI_RAW !== 'undefined') ? KYUJI_RAW : (root.KYUJI_RAW || { delta: {}, map: '' });
-    kyuMap = {}; kyuDelta = {};
+    kyuMap = {}; kyuDelta = {}; kyuExtra = {}; kyuNoFull = raw.nofull || '';
     const m = [...raw.map]; for (let i = 0; i < m.length; i += 2) kyuMap[m[i]] = m[i + 1];
     Object.keys(raw.delta).forEach(k => { for (const ch of raw.delta[k]) kyuDelta[ch] = +k; });
+    Object.keys(raw.extra || {}).forEach(k => { for (const ch of raw.extra[k]) kyuExtra[ch] = +k; });
   }
   function kyuOf(ch) { if (!kyuMap) buildKyu(); return kyuMap[ch] || ch; }
   function strokeOfKyu(ch, prev) {
@@ -233,13 +256,16 @@
     if (NUMERAL[ch]) return NUMERAL[ch];
     if (KFIX[ch]) return KFIX[ch];
     if (ch === '々' || ch === 'ゝ' || ch === 'ヽ') return prev || 3;
-    const o = kyuMap[ch] || ch;
     if (!strokeMap) buildStrokeMap();
-    const base = strokeMap[o] || strokeOf(ch, prev);
-    if (!strokeMap[o] && !strokeMap[ch]) return base; // かななど
-    return base + (kyuDelta[o] ?? kyuDelta[ch] ?? 0);
+    const o = kyuMap[ch];
+    if (!o) return strokeMap[ch] ? strokeMap[ch] + (kyuDelta[ch] || 0) + (kyuExtra[ch] || 0) : strokeOf(ch, prev);
+    // 旧字に置きかえた字：旧字の字形はもう元の形なので、部首（示・衣以外）だけ足す
+    const src = kyuDelta[o] !== undefined ? o : ch;
+    const d = kyuNoFull.includes(src) ? 0 : (kyuDelta[src] || 0);
+    return (strokeMap[o] || strokeMap[ch] || 0) + d;
   }
   function strokesOf(str, mode) {
+    str = String(str).replace(/[\uFF01-\uFF9F]+/g, m => m.normalize('NFKC')); // 半角カナ・全角英数をそろえる
     const out = []; let prev = 0;
     for (const ch of str) { const s = mode === 'kyu' ? strokeOfKyu(ch, prev) : strokeOf(ch, prev); out.push({ ch, s, old: mode === 'kyu' ? kyuOf(ch) : ch }); prev = s; }
     return out;
@@ -383,7 +409,7 @@
 
   const api = {
     STEMS, STEM_YOMI, BRANCHES, BRANCH_ANIMAL, ELEMENTS, BRANCH_ELEM, STAR_NAMES, STAR_ELEM, DIRS, SIGNS, TSUHEN,
-    jdn, jdJST, sunLongitude, moonLongitude, moonPhase, dayPillar, pillarName, solarMonth, meishiki, tsuhenIndex, elemRelation,
+    jdn, jdJST, sunLongitude, moonLongitude, moonPhase, moonEvent, dayPillar, pillarName, solarMonth, meishiki, tsuhenIndex, elemRelation,
     yearStar, monthStar, board, kyusei, luckyDirections, reduceNum, lifePath, personalDay, astro,
     strokeOf, strokeOfKyu, kyuOf, strokesOf, seimei, kakuLuck, biorhythm, hashStr, rng, shuffle, dailyCard, totalScore, wakuOf, luckyTrifecta
   };

@@ -60,7 +60,8 @@
         msgUp: court ? `${lead}「${k1}」がテーマです。${RANK_ADV_UP[r]}` : `${lead}「${k1}」の流れ。${RANK_ADV_UP[r]}`,
         msgRev: court ? `${lead}「${k2}」に気をつけて。${RANK_ADV_REV[r]}` : `${lead}「${k2}」のサイン。${RANK_ADV_REV[r]}`,
         yes: suit === 'swords' ? (r < 2 ? 0 : -0.5) : suit === 'cups' && (r === 4 || r === 7) ? -0.5 : 0.5,
-        img: `img/suit-${suit}.jpg`
+        img: `img/suit-${suit}.jpg`,
+        art: court ? `img/court-${suit}-${r}.jpg` : null
       });
     });
   });
@@ -75,6 +76,9 @@
     three: { name: 'スリーカード', desc: '過去・現在・未来の流れを読む', pos: ['過去', '現在', '未来'] },
     yesno: { name: 'イエス・ノー', desc: '質問に、はい・いいえで答える', pos: ['答え'] },
     choice: { name: '二者択一', desc: 'AとB、選ぶとどうなる？', pos: ['いまの状況', 'Aを選んだ流れ', 'Bを選んだ流れ', 'Aの結果', 'Bの結果'] },
+    newmoon: { name: '新月の願い', desc: '新月の日だけ。願いをかなえる3枚', pos: ['いまの願い', 'かなえるための一歩', '月からの贈りもの'], moon: 'new' },
+    fullmoon: { name: '満月の手放し', desc: '満月の日だけ。満ちたものと手放すもの', pos: ['満ちたもの', '手放すもの', '次の新月への準備'], moon: 'full' },
+    koyomi: { name: '暦の三枚', desc: '暦の特別な日だけ。季節の節目に引く3枚', pos: ['この日に手放すもの', 'この日に迎えるもの', 'これからの季節のテーマ'], koyomi: true },
     celtic: { name: 'ケルト十字', desc: '10枚でじっくり、悩みの全体を読む', pos: ['現在', '障害・課題', '目標・理想', '根っこ（過去の原因）', '過去', '近い未来', 'あなたの本心', 'まわりの状況', '願いと不安', '最終結果'] }
   };
 

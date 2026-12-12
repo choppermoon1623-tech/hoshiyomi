@@ -282,7 +282,7 @@
       P.result = { at: Date.now(), hand: P.hand, type: t ? t[0] : null, total, lines: Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v.title])) };
       H.sfx('fanfare');
       if (p) { p.palm = P.result; H.save(); }
-      H.addHistory({ type: 'palm', title: `手相：${P.hand === 'right' ? '右手' : '左手'}${t ? '・' + t[0] : ''}`, sub: `手相スコア ${total}点`, data: {} });
+      H.addHistory({ key: `palm|${p ? p.id : 'guest'}|${P.hand}|${new Date().toDateString()}`, type: 'palm', title: `手相：${P.hand === 'right' ? '右手' : '左手'}${t ? '・' + t[0] : ''}`, sub: `手相スコア ${total}点`, data: {} });
     }
     const prompt = `添付した手のひらの写真で、エンターテインメントとしての手相占いをしてください。\n- ${P.hand === 'right' ? '右手' : '左手'}です。\n- 生命線・頭脳線・感情線・運命線・太陽線・結婚線について、写真から読み取れる長さ・形・始まりと終わりの位置を説明し、それぞれの意味を前向きな言葉で教えてください。\n- 手の形（地・風・火・水）と、指の長さの特徴も見てください。\n- 写真ではっきり見えない線は「見えにくい」と書き、想像で決めつけないでください。\n- 最後に、全体のまとめを3行で。`;
     H.$('#copyAI', sec).addEventListener('click', () => navigator.clipboard.writeText(prompt).then(() => H.toast('質問文をコピーしました'), () => H.toast('コピーできませんでした')));
