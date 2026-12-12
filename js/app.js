@@ -110,10 +110,10 @@
   }
 
   /* ---------- ナビ ---------- */
-  const NAV = [['home', 'ホーム', 'i-home'], ['tarot', 'タロット', 'i-tarot'], ['total', '総合鑑定', 'i-star'], ['aisho', '相性', 'i-heart'], ['keiba', '3連単', 'i-horse'], ['history', '履歴', 'i-book']];
+  const NAV = [['home', 'ホーム', 'i-home'], ['tarot', 'タロット', 'i-tarot'], ['palm', '手相', 'i-hand'], ['total', '総合鑑定', 'i-star'], ['aisho', '相性', 'i-heart'], ['keiba', '3連単', 'i-horse'], ['history', '履歴', 'i-book']];
   function renderNav(cur) {
     const html = NAV.map(([k, t, i]) => `<a href="#${k}" ${k === cur ? 'aria-current="page"' : ''}><svg aria-hidden="true"><use href="#${i}"/></svg>${t}</a>`).join('');
-    $('#tabs').innerHTML = html; $('#bnav').innerHTML = html;
+    $('#tabs').innerHTML = html; $('#bnav').innerHTML = NAV.filter(n => n[0] !== 'history').map(([k, t, i]) => `<a href="#${k}" ${k === cur ? 'aria-current="page"' : ''}><svg aria-hidden="true"><use href="#${i}"/></svg>${k === 'total' ? '鑑定' : t}</a>`).join('');
     const p = me(); $('#whoName').textContent = p ? fullName(p) : '登録する';
     const sb = $('#soundBtn'); sb.setAttribute('aria-pressed', state.sound); sb.innerHTML = `<svg aria-hidden="true"><use href="#${state.sound ? 'i-sound' : 'i-mute'}"/></svg>`; sb.title = state.sound ? '効果音：オン' : '効果音：オフ';
   }
@@ -124,6 +124,7 @@
     const [v, arg] = (location.hash.slice(1) || 'home').split('/');
     currentView = VIEWS[v] ? v : 'home';
     if (currentView !== 'tarot' && T.phase !== 'setup') T.phase = 'setup';
+    if (currentView !== 'palm' && window.PalmReset) window.PalmReset();
     renderNav(['profile', 'omikuji'].includes(currentView) ? '' : currentView);
     main.innerHTML = '';
     main.className = 'wrap';
@@ -196,8 +197,10 @@
         <a href="#total"><svg aria-hidden="true"><use href="#i-star"/></svg><span><b>総合鑑定</b><small>6つの占術でじっくり読む</small></span></a>
         <a href="#aisho"><svg aria-hidden="true"><use href="#i-heart"/></svg><span><b>相性占い</b><small>ふたりの星の重なりを見る</small></span></a>
         <a href="#keiba"><svg aria-hidden="true"><use href="#i-horse"/></svg><span><b>ラッキー3連単</b><small>今日の運勢から馬番を導く</small></span></a>
+        <a href="#palm"><svg aria-hidden="true"><use href="#i-hand"/></svg><span><b>手相占い</b><small>写真から手の形と線を読む</small></span></a>
         <a href="#omikuji"><svg aria-hidden="true"><use href="#i-kuji"/></svg><span><b>おみくじ</b><small>1日1回、運だめし</small></span></a>
         <a href="#profile"><svg aria-hidden="true"><use href="#i-user"/></svg><span><b>プロフィール</b><small>家族や友だちも登録できる</small></span></a>
+        <a href="#history"><svg aria-hidden="true"><use href="#i-book"/></svg><span><b>占いの履歴</b><small>これまでの結果と3連単の的中</small></span></a>
       </div>`;
     animateBars(sec);
     const dcEl = $('#dailyCard');
@@ -594,6 +597,7 @@
         <p class="sub" style="font-size:var(--fs-sm);margin:0 0 var(--s3)">総画 <b class="num" style="color:var(--accent-text)">${kk.sou}画</b>。流派によって数え方が違うので、違うと思った字は数字を直すと、すぐ計算し直します（直した数は${ns.mode === 'kyu' ? '旧字体' : '新字体'}の数え方に保存）。${[...ns.sei, ...ns.mei].some(x => x.s !== x.auto) ? '<button type="button" class="btn ghost" id="ovReset" style="min-height:36px">直した画数を元に戻す</button>' : ''}${[...ns.sei, ...ns.mei].some(x => !x.s) ? '<b style="color:var(--warn)">⚠ 画数がわからない文字があります。数字を入れてください。</b>' : ''}</p>
         <div class="kaku">${kakuItems.map(([k, v, m]) => { const l = F.kakuLuck(v); return `<div><span>${k}（${m}）</span><b class="num">${v}</b> <span class="chip ${l.rank.includes('吉') ? 'ok' : 'ng'}" style="display:inline-flex">${l.rank}</span><small>${D.KAKU_WORD[l.n]}</small></div>`; }).join('')}</div>` : '<p>名前が登録されていません。</p>'}
       </div>
+      ${p.palm ? `<div class="card"><h2>手相 <span class="hint">${new Date(p.palm.at).toLocaleDateString('ja-JP')}・${p.palm.hand === 'right' ? '右手' : '左手'}</span></h2><p style="margin:0">${p.palm.type ? `<b>${p.palm.type}</b>。` : ''}${Object.entries(p.palm.lines).map(([k, v]) => `${{ life: '生命線', head: '頭脳線', heart: '感情線', fate: '運命線' }[k]}は<b>${esc(v)}</b>`).join('、')}。手相スコア <b class="num">${p.palm.total}点</b>。</p></div>` : `<div class="card"><h2>手相</h2><p style="margin:0 0 var(--s3)">手のひらの写真から、手の形と線を読み取れます。</p><a class="btn" href="#palm">手相を見てもらう</a></div>`}
       <div class="row end"><a class="btn" href="#keiba">この運勢で3連単を占う</a><a class="btn primary" href="#tarot">タロットで深掘りする</a></div>`;
     animateBars(sec);
     const pp = $('#pp', sec); if (pp) pp.addEventListener('change', () => { totalPid = pp.value; route(); });
@@ -824,7 +828,7 @@
      履歴
      ========================================================= */
   function addHistory(h) { state.history.unshift({ id: uid(), at: Date.now(), ...h }); state.history = state.history.slice(0, 120); save(); }
-  const TYPE_NAME = { tarot: 'タロット', keiba: '3連単', aisho: '相性', kuji: 'おみくじ' };
+  const TYPE_NAME = { tarot: 'タロット', keiba: '3連単', aisho: '相性', kuji: 'おみくじ', palm: '手相' };
   function viewHistory(sec, arg) {
     if (arg) {
       const h = state.history.find(x => x.id === arg);
@@ -858,7 +862,9 @@
     clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.classList.remove('show'); t.style.pointerEvents = 'none'; }, 5000);
   }
 
-  const VIEWS = { home: viewHome, profile: viewProfile, tarot: viewTarot, total: viewTotal, aisho: viewAisho, keiba: viewKeiba, history: viewHistory, omikuji: viewOmikuji };
+  const helpers = () => ({ F, $, $$, esc, teller, sfx, toast, route, me, save, addHistory, animateBars, downloadCanvas });
+  const viewPalm = sec => window.PalmView(sec, helpers());
+  const VIEWS = { palm: viewPalm, home: viewHome, profile: viewProfile, tarot: viewTarot, total: viewTotal, aisho: viewAisho, keiba: viewKeiba, history: viewHistory, omikuji: viewOmikuji };
   // タロットのタブを押し直したら最初から
   document.addEventListener('click', e => { const a = e.target.closest('a[href="#tarot"]'); if (a && currentView === 'tarot' && T.phase !== 'setup') { T.phase = 'setup'; route(); } });
   route();

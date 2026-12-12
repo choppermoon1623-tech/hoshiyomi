@@ -13,6 +13,7 @@
 | js/app.js | 画面と動き（ホーム／タロット／総合鑑定／相性／3連単／おみくじ／履歴／プロフィール）、効果音は WebAudio 合成 |
 | js/fortune.js | 計算エンジン（画面なし・node で動く）。天文は Meeus の簡易式 |
 | js/data.js | 78枚の意味、日主・九星・数秘・星座・81数などの文章 |
+| js/palm.js | 手相：写真→MediaPipe Hand Landmarker（CDN の @mediapipe/tasks-vision@1.4.0、Apache-2.0）で21点を読み手の形（地・風・火・水）と指の比、線は利用者がなぞり、手首〜中指つけ根を物差しに長さ・カーブ・位置を測る。写真は端末内だけ。見本は img/sample-palm.jpg（Nano Banana 生成） |
 | js/strokes.js | 漢字13,108字の画数（KANJIDIC2 から 原本フォルダの _work/build_strokes.py で生成、CC BY-SA 4.0） |
 | img/ | 大アルカナ22枚・裏面・スート紋章4・黒猫ルナ・表紙（Codex image_gen、プロンプトは `_work/img-prompts-*.md`、原寸PNGは `_work/png-orig`） |
 
@@ -24,4 +25,5 @@
 
 ## 確かめ方
 - `node _work/test_fortune.js`（日柱・月柱・時柱・本命星・2026年盤などの検算）
+- `python _work/e2e_palm.py http://127.0.0.1:8731/index.html`（手相。file:// だと見本写真がキャンバスを汚して読めないので `python -m http.server 8731` で）
 - `python _work/e2e.py`（390px/1280px で全画面を操作して撮影、コンソールエラー検出）→ `_work/shots/`
