@@ -217,9 +217,31 @@
     if (ch === 'ヴ') return 5;
     return 0; // 不明
   }
-  function strokesOf(str) {
+  // 旧字体（熊崎式）：旧字に置きかえ、氵→水4・艹→艸6・阝→阜8/邑7・辶→7 などの元の形で数え、漢数字は数の値で数える
+  let kyuMap = null, kyuDelta = null;
+  const KFIX = { 郎: 14, 郞: 14, 辺: 22, 邊: 22, 寛: 15, 寬: 15, 遥: 17, 遙: 17 }; // 部首表からずれる定番の字
+  const NUMERAL = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
+  function buildKyu() {
+    const raw = (typeof KYUJI_RAW !== 'undefined') ? KYUJI_RAW : (root.KYUJI_RAW || { delta: {}, map: '' });
+    kyuMap = {}; kyuDelta = {};
+    const m = [...raw.map]; for (let i = 0; i < m.length; i += 2) kyuMap[m[i]] = m[i + 1];
+    Object.keys(raw.delta).forEach(k => { for (const ch of raw.delta[k]) kyuDelta[ch] = +k; });
+  }
+  function kyuOf(ch) { if (!kyuMap) buildKyu(); return kyuMap[ch] || ch; }
+  function strokeOfKyu(ch, prev) {
+    if (!kyuMap) buildKyu();
+    if (NUMERAL[ch]) return NUMERAL[ch];
+    if (KFIX[ch]) return KFIX[ch];
+    if (ch === '々' || ch === 'ゝ' || ch === 'ヽ') return prev || 3;
+    const o = kyuMap[ch] || ch;
+    if (!strokeMap) buildStrokeMap();
+    const base = strokeMap[o] || strokeOf(ch, prev);
+    if (!strokeMap[o] && !strokeMap[ch]) return base; // かななど
+    return base + (kyuDelta[o] ?? kyuDelta[ch] ?? 0);
+  }
+  function strokesOf(str, mode) {
     const out = []; let prev = 0;
-    for (const ch of str) { const s = strokeOf(ch, prev); out.push({ ch, s }); prev = s; }
+    for (const ch of str) { const s = mode === 'kyu' ? strokeOfKyu(ch, prev) : strokeOf(ch, prev); out.push({ ch, s, old: mode === 'kyu' ? kyuOf(ch) : ch }); prev = s; }
     return out;
   }
   function seimei(sei, mei) { // sei, mei は [{ch,s}]
@@ -363,7 +385,7 @@
     STEMS, STEM_YOMI, BRANCHES, BRANCH_ANIMAL, ELEMENTS, BRANCH_ELEM, STAR_NAMES, STAR_ELEM, DIRS, SIGNS, TSUHEN,
     jdn, jdJST, sunLongitude, moonLongitude, moonPhase, dayPillar, pillarName, solarMonth, meishiki, tsuhenIndex, elemRelation,
     yearStar, monthStar, board, kyusei, luckyDirections, reduceNum, lifePath, personalDay, astro,
-    strokeOf, strokesOf, seimei, kakuLuck, biorhythm, hashStr, rng, shuffle, dailyCard, totalScore, wakuOf, luckyTrifecta
+    strokeOf, strokeOfKyu, kyuOf, strokesOf, seimei, kakuLuck, biorhythm, hashStr, rng, shuffle, dailyCard, totalScore, wakuOf, luckyTrifecta
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Fortune = api;
 })(typeof window !== 'undefined' ? window : globalThis);

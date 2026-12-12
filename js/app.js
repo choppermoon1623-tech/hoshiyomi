@@ -66,10 +66,11 @@
 
   function cardPositivity(card, rev) { const y = card.yes ?? .5; return rev ? -y * (card.major ? 1 : .8) : y; }
   function nameStrokes(p) {
-    const ov = p.strokeOv || {};
-    const fix = arr => arr.map((x, i) => ({ ch: x.ch, s: ov[x.ch] ?? x.s }));
-    const sei = fix(F.strokesOf(p.sei || '')), mei = fix(F.strokesOf(p.mei || ''));
-    return { sei, mei, kaku: F.seimei(sei, mei) };
+    const mode = p.strokeMode === 'kyu' ? 'kyu' : 'shin';
+    const ov = (mode === 'kyu' ? p.strokeOvK : p.strokeOv) || {};
+    const fix = arr => arr.map(x => ({ ...x, auto: x.s, s: ov[x.ch] ?? x.s }));
+    const sei = fix(F.strokesOf(p.sei || '', mode)), mei = fix(F.strokesOf(p.mei || '', mode));
+    return { sei, mei, mode, kaku: F.seimei(sei, mei) };
   }
 
   /* ---------- カードの絵 ---------- */
@@ -127,8 +128,10 @@
     main.innerHTML = '';
     main.className = 'wrap';
     const sec = document.createElement('section'); sec.className = 'view'; main.appendChild(sec);
+    const keepY = route.last === location.hash ? window.scrollY : 0;
+    route.last = location.hash;
     VIEWS[currentView](sec, arg);
-    window.scrollTo(0, 0);
+    window.scrollTo(0, keepY);
   }
   window.addEventListener('hashchange', route);
 
@@ -584,9 +587,11 @@
           ${as.moonAlt ? `<p class="sub" style="font-size:var(--fs-sm);margin:var(--s2) 0 0">※生まれた時刻によっては、月星座が<b>${as.moonAlt}</b>の可能性もあります（時刻を登録すると確定）。</p>` : ''}</div>
       </div>
 
-      <div class="card"><h2>姓名判断 <span class="hint">五格と画数（新字体で数えています）</span></h2>
-        ${p.sei || p.mei ? `<div class="strokes" id="strokeEdit">${ns.sei.map((x, i) => `<label><span>${esc(x.ch)}</span><input type="number" min="1" max="40" inputmode="numeric" value="${x.s}" data-ch="${esc(x.ch)}" aria-label="${esc(x.ch)}の画数"></label>`).join('')}<span class="gap"></span>${ns.mei.map(x => `<label><span>${esc(x.ch)}</span><input type="number" min="1" max="40" inputmode="numeric" value="${x.s}" data-ch="${esc(x.ch)}" aria-label="${esc(x.ch)}の画数"></label>`).join('')}</div>
-        <p class="sub" style="font-size:var(--fs-sm);margin:0 0 var(--s3)">画数は流派（旧字体で数える等）で変わります。違うと思ったら数字を直すと、すぐ計算し直します。${[...ns.sei, ...ns.mei].some(x => !x.s) ? '<b style="color:var(--warn)">⚠ 画数がわからない文字があります。数字を入れてください。</b>' : ''}</p>
+      <div class="card"><h2>姓名判断 <span class="hint">五格と画数</span></h2>
+        <div class="row" style="margin-bottom:var(--s2)"><span class="lbl" style="font-weight:700">画数の数え方</span><div class="seg" id="modeSeg"><button type="button" data-m="shin" aria-pressed="${ns.mode === 'shin'}">新字体（いまの字）</button><button type="button" data-m="kyu" aria-pressed="${ns.mode === 'kyu'}">旧字体（熊崎式）</button></div></div>
+        <p class="sub" style="font-size:var(--fs-sm);margin:0 0 var(--s2)">${ns.mode === 'kyu' ? '旧字体に直し、部首を元の字で数えています（氵＝水4画・扌＝手4画・忄＝心4画・艹＝艸6画・阝＝阜8画／邑7画・辶＝7画・礻＝示5画・王へん＝玉5画・月（にくづき）＝肉6画）。漢数字は数の値（四＝4、九＝9）で数えます。' : 'いまの字（新字体）の画数で数えています。'}</p>
+        ${p.sei || p.mei ? `<div class="strokes" id="strokeEdit">${ns.sei.map((x, i) => `<label><span>${esc(x.old || x.ch)}</span>${x.old && x.old !== x.ch ? `<small class="sub">${esc(x.ch)}</small>` : ''}<input type="number" min="1" max="40" inputmode="numeric" value="${x.s}" data-ch="${esc(x.ch)}" aria-label="${esc(x.ch)}の画数"></label>`).join('')}<span class="gap"></span>${ns.mei.map(x => `<label><span>${esc(x.old || x.ch)}</span>${x.old && x.old !== x.ch ? `<small class="sub">${esc(x.ch)}</small>` : ''}<input type="number" min="1" max="40" inputmode="numeric" value="${x.s}" data-ch="${esc(x.ch)}" aria-label="${esc(x.ch)}の画数"></label>`).join('')}</div>
+        <p class="sub" style="font-size:var(--fs-sm);margin:0 0 var(--s3)">総画 <b class="num" style="color:var(--accent-text)">${kk.sou}画</b>。流派によって数え方が違うので、違うと思った字は数字を直すと、すぐ計算し直します（直した数は${ns.mode === 'kyu' ? '旧字体' : '新字体'}の数え方に保存）。${[...ns.sei, ...ns.mei].some(x => x.s !== x.auto) ? '<button type="button" class="btn ghost" id="ovReset" style="min-height:36px">直した画数を元に戻す</button>' : ''}${[...ns.sei, ...ns.mei].some(x => !x.s) ? '<b style="color:var(--warn)">⚠ 画数がわからない文字があります。数字を入れてください。</b>' : ''}</p>
         <div class="kaku">${kakuItems.map(([k, v, m]) => { const l = F.kakuLuck(v); return `<div><span>${k}（${m}）</span><b class="num">${v}</b> <span class="chip ${l.rank.includes('吉') ? 'ok' : 'ng'}" style="display:inline-flex">${l.rank}</span><small>${D.KAKU_WORD[l.n]}</small></div>`; }).join('')}</div>` : '<p>名前が登録されていません。</p>'}
       </div>
       <div class="row end"><a class="btn" href="#keiba">この運勢で3連単を占う</a><a class="btn primary" href="#tarot">タロットで深掘りする</a></div>`;
@@ -599,9 +604,12 @@
       const bd = b.dataset.b === 'year' ? ld.year : ld.month;
       $('#boardBox', sec).innerHTML = compassSVG(bd, b.dataset.b === 'year' ? '今年の方位盤' : '今月の方位盤'); showBad(bd);
     }));
+    $$('#modeSeg button', sec).forEach(b => b.addEventListener('click', () => { p.strokeMode = b.dataset.m; save(); route(); toast(b.dataset.m === 'kyu' ? '旧字体（熊崎式）で数えます。3連単の「名前の総画」にも反映します' : '新字体で数えます'); }));
+    const orb = $('#ovReset', sec); if (orb) orb.addEventListener('click', () => { delete p[p.strokeMode === 'kyu' ? 'strokeOvK' : 'strokeOv']; save(); route(); toast('自動の画数に戻しました'); });
     $$('#strokeEdit input', sec).forEach(inp => inp.addEventListener('change', () => {
       const v = Math.max(1, Math.min(40, +inp.value || 1));
-      p.strokeOv = p.strokeOv || {}; p.strokeOv[inp.dataset.ch] = v; save(); route();
+      const key = p.strokeMode === 'kyu' ? 'strokeOvK' : 'strokeOv';
+      p[key] = p[key] || {}; p[key][inp.dataset.ch] = v; save(); route();
       toast(`「${inp.dataset.ch}」を${v}画にしました`);
     }));
   }

@@ -254,6 +254,7 @@ table.meishiki{border-collapse:separate;border-spacing:6px;margin:0 auto}
 .kaku small{display:block;font-size:var(--fs-xs);color:var(--sub);line-height:1.4;margin-top:4px}
 .strokes{display:flex;flex-wrap:wrap;gap:var(--s2);margin:var(--s2) 0}
 .strokes label{display:grid;justify-items:center;gap:2px;background:var(--soft);border:1px solid var(--line);border-radius:var(--r-sm);padding:6px 8px}
+.strokes label small{font-size:var(--fs-xs);line-height:1}
 .strokes label span{font-family:var(--f-head);font-size:28px;font-weight:900;line-height:1.1}
 .strokes input{width:56px;min-height:36px;text-align:center;border:1px solid var(--line2);border-radius:6px;background:var(--bg)}
 .strokes .gap{width:12px}
@@ -367,11 +368,12 @@ table.meishiki{border-collapse:separate;border-spacing:6px;margin:0 auto}
 </header>
 
 <main class="wrap" id="main"></main>
-<footer class="foot"><p>占いは楽しむためのものです。大切な判断はご自身で。データ（プロフィール・履歴）はこの端末のブラウザの中だけに保存します。</p><p>タロットの絵柄・キャラクターは AI で生成したオリジナルです。漢字の画数は <a href="https://www.edrdg.org/wiki/index.php/KANJIDIC_Project" target="_blank" rel="noopener">KANJIDIC2</a>（EDRDG、CC BY-SA 4.0）をもとにしています。</p></footer>
+<footer class="foot"><p>占いは楽しむためのものです。大切な判断はご自身で。データ（プロフィール・履歴）はこの端末のブラウザの中だけに保存します。</p><p>タロットの絵柄・キャラクターは AI で生成したオリジナルです。漢字の画数は <a href="https://www.edrdg.org/wiki/index.php/KANJIDIC_Project" target="_blank" rel="noopener">KANJIDIC2</a>（EDRDG、CC BY-SA 4.0）、旧字体の数え方は <a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener">KanjiVG</a>（Ulrich Apel、CC BY-SA 3.0）をもとにしています。</p></footer>
 <nav class="bottom-nav" id="bnav" aria-label="メニュー"></nav>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="js/strokes.js"></script>
+<script src="js/kyuji.js"></script>
 <script src="js/data.js"></script>
 <script src="js/fortune.js"></script>
 <script src="js/app.js"></script>
