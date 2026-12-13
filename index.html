@@ -340,6 +340,15 @@ table.meishiki{border-collapse:separate;border-spacing:6px;margin:0 auto}
 #perr a{display:inline-block;padding:10px 0}
 .hist .chip{align-self:flex-start;margin-top:2px}
 .note.moon{border-left-color:var(--accent)}
+.report h3{margin:var(--s5) 0 var(--s2);padding-bottom:4px;border-bottom:1px solid var(--line2);color:var(--accent-text)}
+.report p,.report ul{margin:0;line-height:1.9}
+.report ul{padding-left:1.2em}
+.th-bars{display:grid;gap:6px;margin:var(--s2) 0 var(--s3)}
+.th-bars .bar-row{grid-template-columns:6.5em 1fr 3em}
+.th-how{margin-top:var(--s4)}
+.th-how summary,.card details summary{cursor:pointer;font-weight:700;min-height:var(--tap);display:flex;align-items:center}
+.ai-prompt{white-space:pre-wrap;font-size:var(--fs-sm);background:var(--soft);border:1px solid var(--line2);border-radius:var(--r-sm);padding:var(--s3);max-height:320px;overflow:auto;font-family:var(--f-body)}
+.ai-text{line-height:1.9;margin-top:var(--s2)}
 .dw-board{display:grid;justify-items:center;gap:var(--s3)}
 .dw-board canvas{display:block;touch-action:none;border-radius:50%;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .dw-board canvas:active{cursor:grabbing}
@@ -511,6 +520,7 @@ table.meishiki{border-collapse:separate;border-spacing:6px;margin:0 auto}
     <symbol id="i-hand" viewBox="0 0 24 24"><path d="M7 21c-1.5-2-3-4.5-3.5-6.5-.3-1.2 1.2-1.8 2-.8L7 15V5.5a1.2 1.2 0 0 1 2.4 0V11V3.8a1.2 1.2 0 0 1 2.4 0V11V4.8a1.2 1.2 0 0 1 2.4 0V11.5V7a1.2 1.2 0 0 1 2.4 0v8c0 3-1.5 6-3 6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
     <symbol id="i-pend" viewBox="0 0 24 24"><path d="M5 3h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12 3l3 10" stroke="currentColor" stroke-width="1.4"/><path d="M15 13l-2.6 2.6 3.6 4.4 2.6-3.6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 19a9 9 0 0 1-2-5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="1.5 2" stroke-linecap="round"/></symbol>
+    <symbol id="i-scroll2" viewBox="0 0 24 24"><path d="M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9 9h7M9 12.5h7M9 16h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
     <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 6.5 12 13l8.5-6.5" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
     <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 7v5l3.5 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
     <symbol id="i-kuji" viewBox="0 0 24 24"><path d="M8 8h8l-1 13H9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M11 8V3h2v5" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>

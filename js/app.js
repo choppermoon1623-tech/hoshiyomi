@@ -217,7 +217,7 @@
     if (currentView !== 'tarot' && T.phase !== 'setup') T.phase = 'setup';
     if (currentView !== 'palm' && window.PalmReset) window.PalmReset();
     if (currentView !== 'dowsing' && window.DowseStop) window.DowseStop();
-    renderNav(['profile', 'omikuji', 'zukan', 'letter', 'pair', 'wishes', 'review', 'secrets', 'birthday', 'gift', 'banzuke', 'dowsing'].includes(currentView) ? '' : currentView);
+    renderNav(['profile', 'omikuji', 'zukan', 'letter', 'pair', 'wishes', 'review', 'secrets', 'birthday', 'gift', 'banzuke', 'dowsing', 'report'].includes(currentView) ? '' : currentView);
     main.innerHTML = '';
     main.className = 'wrap';
     const sec = document.createElement('section'); sec.className = 'view'; main.appendChild(sec);
@@ -297,6 +297,7 @@
         <a href="#tarot"><svg aria-hidden="true"><use href="#i-tarot"/></svg><span><b>タロットを引く</b><small>1枚引きからケルト十字まで5種類</small></span></a>
         <a href="#palm"><svg aria-hidden="true"><use href="#i-hand"/></svg><span><b>手相占い</b><small>写真から手の形と線を読む</small></span></a>
         <a href="#total"><svg aria-hidden="true"><use href="#i-star"/></svg><span><b>総合鑑定</b><small>6つの占術でじっくり読む</small></span></a>
+        <a href="#report"><svg aria-hidden="true"><use href="#i-scroll2"/></svg><span><b>まとめ鑑定書</b><small>すべての占いを重ねて文章に・AIにも頼める</small></span></a>
         <a href="#aisho"><svg aria-hidden="true"><use href="#i-heart"/></svg><span><b>相性占い</b><small>ふたりの星の重なり・相性リンク</small></span></a>
         <a href="#keiba"><svg aria-hidden="true"><use href="#i-horse"/></svg><span><b>ラッキー3連単</b><small>今日の運勢から馬番を導く</small></span></a>
         <a href="#omikuji"><svg aria-hidden="true"><use href="#i-kuji"/></svg><span><b>おみくじ</b><small>1日1回、運だめし</small></span></a>
@@ -1198,6 +1199,7 @@
       ${profilePicker(p.id)}
       <nav class="toc" aria-label="この画面の中身">${[['t-today', '今日の運勢'], ['t-shichu', '四柱推命'], ['t-kyusei', '九星・吉方位'], ['t-num', '数秘・星座'], ['t-name', '姓名判断']].concat(p.palm ? [['t-palm', '手相']] : []).map(([id, n]) => `<button type="button" class="chip" data-toc="${id}">${n}</button>`).join('')}</nav>
       ${teller(summary)}
+      <div class="note info"><b>ぜんぶまとめて読む</b><span>この画面の占いに、手相・タロット・今日の運勢も重ねて、ひとつの文章にします。AIへの頼み文も作れます。</span><a class="btn" href="#report">まとめ鑑定書を見る</a></div>
       <div class="grid2">
         <div class="card gold" id="t-today"><h2>今日の運勢 <span class="hint">${jpDate(t)}</span></h2>${radarSVG(sc.scores.slice(0, 6), ['総合', '恋愛', '仕事', '金運', '健康', '対人'])}
           <p style="margin:var(--s2) 0 0">今日の星<b style="color:var(--accent-text)">「${sc.ts}」</b>：${D.TSUHEN_TEXT[sc.ts]}</p>
@@ -1451,6 +1453,163 @@
   /* =========================================================
      ラッキー3連単
      ========================================================= */
+
+  /* =========================================================
+     まとめ鑑定書（すべての占いを重ねて文章にする）
+     ========================================================= */
+  const TH = [
+    { name: 'のびる力', desc: '新しいことを始めて、まっすぐ伸びていく', tip: '新しい場所へ出かけたり、朝の時間に小さなことを始めたりする' },
+    { name: 'かがやく力', desc: '気持ちを表に出して、まわりを明るくする', tip: '好きなことを言葉や形にして人に見せたり、明るい色を身につけたりする' },
+    { name: 'ささえる力', desc: 'こつこつ積み上げて、人や場を支える', tip: '部屋を整えたり、毎日同じ時間に同じことを続けたりする' },
+    { name: '見きわめる力', desc: 'よく考えて筋を通し、迷いを断ち切る', tip: 'やめることを1つ決めたり、決める期限を自分で決めたりする' },
+    { name: '感じとる力', desc: '人の気持ちをくみとり、しなやかに流れる', tip: '音楽や水辺でゆっくりしたり、人の話を最後まで聞いたりする' }];
+  const TH_PAIR = { '0-1': '思いついたらすぐ動き、その姿でまわりを引っぱる人', '0-2': '新しい芽を育て、根気よく実らせることができる人', '0-3': '思い切りのよさと冷静な判断をあわせ持ち、道を切りひらく人', '0-4': '柔らかな感性で流れを読み、のびのびと育っていく人', '1-2': '明るさと面倒見のよさで、人が自然と集まってくる人', '1-3': '情熱と理性を行き来できる、表現力のある人', '1-4': '豊かな感受性を、表現の力に変えられる人', '2-3': '堅実さと決断力をそなえた、頼れるまとめ役', '2-4': '人の気持ちをくみ、じっくり支えることができる人', '3-4': '鋭い観察眼と深い思いやりを持つ、静かな知恵の人' };
+  const PY_TEXT = ['', ['始まりの年', '新しいことの種をまく', 1], ['協力の年', '人と手を組み、待つことを覚える', 0], ['表現の年', '楽しみながら自分を表に出す', 1], ['土台の年', '足もとを固め、地道に積み上げる', 0], ['変化の年', '思い切って動き、新しい風を入れる', 1], ['愛と責任の年', '家族や身近な人を大切にする', 0], ['学びの年', '立ち止まって内側を深める', 0], ['実りの年', 'これまでの努力が形になる', 1], ['しめくくりの年', '区切りをつけ、次の準備をする', 0]];
+  const reduce9 = n => { while (n > 9) n = String(n).split('').reduce((a, b) => a + +b, 0); return n; };
+  const SIGN_TH = { 火: 1, 地: 2, 風: 3, 水: 4 }, LP_TH = { 1: 0, 2: 4, 3: 1, 4: 2, 5: 0, 6: 2, 7: 3, 8: 3, 9: 4, 11: 4, 22: 2, 33: 4 }, KAKU_TH = [4, 0, 0, 1, 1, 2, 2, 3, 3, 4], PALM_TH = { 地の手: 2, 風の手: 3, 火の手: 1, 水の手: 4 }, SUIT_TH = { wands: 1, cups: 4, swords: 3, pentacles: 2 };
+  function reportData(p) {
+    const t = now(), dc = F.dailyCard(p.id, t.y, t.m, t.d), dcard = D.CARDS[dc.id];
+    const sc = F.totalScore(p, t, { suit: dcard.suit, major: dcard.major, yes: dcard.yes, rev: dc.rev });
+    const mk = sc.mk, ky = sc.ky, ld = sc.ld, as = F.astro(p.birth), lp = F.lifePath(p.birth.y, p.birth.m, p.birth.d), ns = nameStrokes(p), dm = D.DAY_MASTER[mk.dayMaster], pal = D.PALACE_TEXT[ld.palace];
+    const jin = ns.kaku.jin, sou = ns.kaku.sou;
+    // 性格を指す占い（それぞれを5つの力のどれかに置きかえる）
+    const src = [['四柱推命の日主', `${F.STEMS[mk.dayMaster]}（${dm[0]}）`, mk.dmElem], ['四柱推命の五行', `${ELEM_NAMES[mk.strong]}がいちばん多い`, mk.strong], ['九星気学', ky.name, F.STAR_ELEM[ky.honmei]], ['太陽星座', as.sunName, SIGN_TH[as.sunElem]], ['月星座', as.moonName, SIGN_TH[as.moonElem]], ['数秘術', `ライフパス${lp}（${D.NUM_TEXT[lp][0]}）`, LP_TH[lp]], ['姓名判断の人格', `${jin}画`, KAKU_TH[jin % 10]]];
+    if (p.palm && PALM_TH[p.palm.type] !== undefined) src.push(['手相', p.palm.type, PALM_TH[p.palm.type]]);
+    const cnt = [0, 0, 0, 0, 0]; src.forEach(s => cnt[s[2]]++);
+    const order = [0, 1, 2, 3, 4].sort((a, b) => cnt[b] - cnt[a] || a - b), top = order[0], sec2 = order[1];
+    const missing = [0, 1, 2, 3, 4].filter(i => !cnt[i]);
+    const py = reduce9(reduce9(p.birth.m) + reduce9(p.birth.d) + reduce9(t.y));
+    const k = ymd(t), opened = state.daily[p.id] === k, kuji = state.kuji[`${p.id}|${k}`];
+    const mine = p.id === state.mainId, dow = mine && state.history.find(h => h.type === 'dowse' && new Date(h.at).toDateString() === new Date().toDateString());
+    const tar = mine && state.history.find(h => h.type === 'tarot' && h.data && h.data.picks && Date.now() - h.at < 30 * 864e5);
+    return { t, p, dc, dcard, sc, mk, ky, ld, as, lp, ns, dm, pal, jin, sou, src, cnt, top, sec2, missing, py, opened, kuji, dow, tar };
+  }
+  function reportText(R, useName) {
+    const { t, p, dc, dcard, sc, mk, ky, ld, as, lp, dm, pal, sou, src, cnt, top, sec2, missing, py, opened, kuji, dow, tar } = R;
+    const who = useName ? `${p.mei || p.sei}さん` : 'あなた', ch = [];
+    const names = i => src.filter(s => s[2] === i).map(s => s[0]);
+    // 1. あなたという人
+    let a = `${src.length}つの占いを「5つの力」に置きかえて重ねると、いちばん多くの占いが指したのは<b>「${TH[top].name}」</b>でした（${names(top).join('・')}の${cnt[top]}つ）。${TH[top].desc}力です。`;
+    if (cnt[sec2] >= 2 && cnt[top] - cnt[sec2] <= 1) { const key = [top, sec2].sort().join('-'); a += `次に多い<b>「${TH[sec2].name}」</b>（${cnt[sec2]}つ）とあわせると、${who}は<b>${TH_PAIR[key]}</b>です。`; }
+    else if (cnt[top] >= 4) a += `半分ちかくの占いが同じ力を指すのは、とてもはっきりした個性のしるしです。`;
+    a += `<br>四柱推命では、${who}の芯は「${dm[0]}」。${dm[1]}九星は${ky.name}で${STAR_SHORT[ky.honmei]}を持ち、太陽は${as.sunName}、心のくせをあらわす月は${as.moonName}（${D.MOON_TEXT[as.moon]}タイプ）。数秘のライフパス${lp}は「${D.NUM_TEXT[lp][0]}」です。`;
+    if (missing.length) { const m = missing[0]; a += `<br>反対に<b>「${TH[m].name}」</b>を指した占いはありませんでした。${mk.weak === m ? `四柱推命の五行でも足りないのは「${ELEM_NAMES[m]}」で、ふたつの見方の答えがそろっています。` : ''}この力は、${TH[m].tip}ことで少しずつ育ちます。`; }
+    ch.push(['あなたという人', a]);
+    // 2. 今年の流れ
+    const P = PY_TEXT[py], kyAtk = pal[1] >= 4, kyDef = pal[1] <= 2;
+    let b = `九星気学では、${ld.sajuYear}年は${ld.palace}に入る<b>「${pal[0]}」</b>（${'★'.repeat(pal[1])}${'☆'.repeat(5 - pal[1])}）。${pal[2]}<br>数秘術の個人年は<b>${py}「${P[0]}」</b>で、${P[1]}年です。`;
+    b += kyAtk && P[2] ? '2つの占いがそろって「攻めの年」と言っています。やりたかったことに手をつけるなら今です。' : kyDef && !P[2] ? '2つの占いがそろって「守りの年」と言っています。広げるより、足もとを整えるほど後で大きく実ります。' : P[2] ? '九星は落ち着いた年、数秘は動く年と、答えが分かれました。大きな勝負は吉方位の月を選び、ふだんは小さく試すのがよさそうです。' : '九星は追い風、数秘は内を固める年と、答えが分かれました。追い風を「準備」に使うと、来年に大きくつながります。';
+    const best = ld.best.length ? ld.best.join('・') : '';
+    b += best ? `今月の最大吉方は<b>${best}</b>。そちらへの外出が運を後押しします。` : '今月は年と月の両方がそろう吉方位がないので、遠出より身近な場所で運を育てる月です。';
+    ch.push([`${t.y}年の流れ`, b]);
+    // 3. 今日
+    const areas = ['恋愛運', '仕事運', '金運', '健康運', '対人運'], s5 = sc.scores.slice(1, 6), hi = s5.indexOf(Math.max(...s5)), lo = s5.indexOf(Math.min(...s5));
+    let c = `今日（${t.m}月${t.d}日）の総合は<b>${sc.scores[0]}点</b>。いちばん高いのは${areas[hi]}（${s5[hi]}点）、気をつけたいのは${areas[lo]}（${s5[lo]}点）です。四柱推命の今日の星は「${sc.ts}」。${D.TSUHEN_TEXT[sc.ts]}数秘では${D.DAY_NUM_TEXT[sc.pd]}。月は${sc.ph.name}です。`;
+    c += opened ? `<br>今日のカードは<b>「${dcard.name}」${dc.rev ? '（逆位置）' : ''}</b>。${dc.rev ? dcard.msgRev : dcard.msgUp}` + (SUIT_TH[dcard.suit] === top ? `このカードの力は、${who}のいちばんの持ち味「${TH[top].name}」と同じ向きです。今日は得意なやり方で進んでよい日です。` : SUIT_TH[dcard.suit] !== undefined ? `カードが求めているのは「${TH[SUIT_TH[dcard.suit]].name}」。ふだんの${who}とは少しちがう力を使うと、流れが開けます。` : '大アルカナが出た日は、小さな出来事が大きな意味を持ちやすい日です。') : '<br>今日のカードはまだめくっていません。ホームでめくると、この鑑定書にも入ります。';
+    if (kuji) c += `おみくじは<b>${kuji.rank}</b>。`;
+    if (dow) c += `振り子にたずねた答えは「${esc(dow.title.replace('振り子：', ''))}」${dow.sub && dow.sub !== '心の中の質問' ? `（${esc(dow.sub)}）` : ''}でした。`;
+    const bio = sc.bio; c += bio.body < -50 || bio.mind < -50 ? 'バイオリズムは低めなので、今日は無理をせず早めに休むのが開運です。' : bio.body > 50 && bio.mind > 50 ? 'バイオリズムは体も心も好調。動いた分だけ運がついてきます。' : '';
+    ch.push(['今日のあなた', c]);
+    // 4. 最近のタロット
+    if (tar) {
+      const sp = D.SPREADS[tar.data.spread] || { name: 'タロット', pos: [] }, pk = tar.data.picks, maj = pk.filter(o => D.CARDS[o.id].major).length, rev = pk.filter(o => o.rev).length;
+      const st = [0, 0, 0, 0, 0]; pk.forEach(o => { const v = SUIT_TH[D.CARDS[o.id].suit]; if (v !== undefined) st[v]++; }); const sm = st.indexOf(Math.max(...st));
+      let d = `${new Date(tar.at).getMonth() + 1}月${new Date(tar.at).getDate()}日の${sp.name}${tar.data.q ? `「${esc(tar.data.q)}」` : ''}では、${pk.map((o, i) => `${sp.pos[i] ? `「${sp.pos[i]}」に` : ''}${D.CARDS[o.id].name}${o.rev ? '（逆）' : ''}（${o.rev ? D.CARDS[o.id].rev : D.CARDS[o.id].up}）`).join('、')}が出ました。`;
+      const lastC = D.CARDS[pk[pk.length - 1].id], lastR = pk[pk.length - 1].rev;
+      if (pk.length >= 2) d += `${sp.pos[pk.length - 1] ? `しめくくりの「${sp.pos[pk.length - 1]}」` : '最後のカード'}は${lastC.name}。${lastR ? lastC.msgRev : lastC.msgUp}`;
+      if (pk.length >= 3) d += maj / pk.length >= .5 ? '大アルカナが多く、いまは人生の節目にいることを示しています。' : maj ? '' : '小アルカナだけの展開で、日々の工夫で動かせる問題だと読めます。';
+      if (pk.length >= 3 && rev / pk.length >= .5) d += '逆位置が多いのは、力が内にこもっているしるし。いったん立ち止まると流れが変わります。';
+      if (Math.max(...st) >= 2) d += sm === top ? `スートが指す力は「${TH[sm].name}」で、${who}の持ち味と同じ。得意なやり方で乗りこえられる問題です。` : `スートが指す力は「${TH[sm].name}」。ふだんの${who}があまり使わない力が求められています。${TH[sm].tip}ことが、答えへの近道になりそうです。`;
+      ch.push(['最近のタロットが語ること', d]);
+    }
+    // 5. 手相
+    if (p.palm) ch.push(['手のひらが語ること', `${p.palm.type ? `手の形は<b>${p.palm.type}</b>${PALM_TH[p.palm.type] === top ? `。ほかの占いと同じく「${TH[top].name}」を指しています` : ''}。` : ''}${Object.entries(p.palm.lines).map(([k, v]) => `${{ life: '生命線', head: '頭脳線', heart: '感情線', fate: '運命線' }[k]}は${esc(v)}`).join('、')}。手相スコアは${p.palm.total}点です。`]);
+    // 6. 開運
+    const ei = D.ELEM_INFO[mk.weak], kl = F.kakuLuck(sou).rank;
+    ch.push(['ルナからの開運アドバイス', `<ul><li><b>色と場所</b>：足りない五行「${ELEM_NAMES[mk.weak]}」を補う<b>${ei.color}</b>のものを身につけ、<b>${ei.place}</b>で過ごす時間を少し増やす。</li><li><b>方位</b>：${best ? `今月は<b>${best}</b>へ出かける` : `今年の吉方位（${ld.year.dirs.filter(d => d.good).map(d => d.name).join('・') || 'なし'}）を覚えておき、月がそろったときに出かける`}。</li><li><b>持ち味を使う</b>：「${TH[top].name}」が${who}の強み。迷ったら${TH[top].desc}方を選ぶ。</li><li><b>名前の力</b>：総格${sou}画は「${kl}」。${kl.includes('吉') ? '名前が長い目で見て後押ししてくれます。' : '名前に頼らず、行動と吉方位で運を育てる人です。'}</li></ul>`]);
+    ch.push(['むすび', `いくつもの占いが、ちがう道すじから同じ「${TH[top].name}」にたどり着きました。占いは地図のようなもの。どの道を歩くかを決めるのは、いつも${who}自身にゃ。`]);
+    return ch;
+  }
+  const stripTags = h => h.replace(/<li>/g, '・').replace(/<br>|<\/li>/g, '\n').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\n{2,}/g, '\n').trim();
+  function aiPrompt(R, useName) {
+    const { t, p, sc, mk, ky, ld, as, lp, dm, pal, jin, sou, src, py, opened, dcard, dc, kuji, dow, tar } = R;
+    const L = [];
+    L.push(`相談者：${useName ? `${p.mei || p.sei}さん` : '（名前は伏せます）'}／鑑定日：${t.y}年${t.m}月${t.d}日`);
+    L.push(`四柱推命：日主 ${F.STEMS[mk.dayMaster]}（${dm[0]}）。五行は${mk.count.map((v, i) => ELEM_NAMES[i] + v).join('・')}、最多「${ELEM_NAMES[mk.strong]}」、不足「${ELEM_NAMES[mk.weak]}」。今日の通変星「${sc.ts}」`);
+    L.push(`九星気学：本命星 ${ky.name}・月命星 ${ky.getsumeiName}。${ld.sajuYear}年は${ld.palace}で「${pal[0]}」（5段階で${pal[1]}）。今月の最大吉方：${ld.best.join('・') || 'なし'}`);
+    L.push(`西洋占星術：太陽 ${as.sunName}（${as.sunElem}）・月 ${as.moonName}（${as.moonElem}）`);
+    L.push(`数秘術：ライフパス ${lp}（${D.NUM_TEXT[lp][0]}）・個人年 ${py}・今日のパーソナルデー ${sc.pd}`);
+    L.push(`姓名判断：人格 ${jin}画（${F.kakuLuck(jin).rank}）・総格 ${sou}画（${F.kakuLuck(sou).rank}）`);
+    if (p.palm) L.push(`手相：${p.palm.type || '形は不明'}。${Object.entries(p.palm.lines).map(([k, v]) => `${{ life: '生命線', head: '頭脳線', heart: '感情線', fate: '運命線' }[k]}「${v}」`).join('・')}`);
+    L.push(`今日の運勢：総合${sc.scores[0]}・恋愛${sc.scores[1]}・仕事${sc.scores[2]}・金運${sc.scores[3]}・健康${sc.scores[4]}・対人${sc.scores[5]}（100点満点）。月相 ${sc.ph.name}`);
+    if (opened) L.push(`今日のカード：${dcard.name}${dc.rev ? '（逆位置）' : '（正位置）'}`);
+    if (kuji) L.push(`今日のおみくじ：${kuji.rank}`);
+    if (dow) L.push(`今日の振り子ダウジング：${dow.sub}→${dow.title.replace('振り子：', '')}`);
+    if (tar) { const sp = D.SPREADS[tar.data.spread] || { name: 'タロット', pos: [] }; L.push(`最近のタロット（${sp.name}${tar.data.q ? `・質問「${tar.data.q}」` : ''}）：${tar.data.picks.map((o, i) => `${sp.pos[i] || ''}=${D.CARDS[o.id].name}${o.rev ? '（逆）' : ''}`).join('、')}`); }
+    L.push(`このアプリでの読み：性格を指す占いを5つの力に置きかえると、${src.map(s => `${s[0]}→${TH[s[2]].name}`).join('、')}`);
+    return `あなたは、やさしく前向きな占い師です。次の占いの結果「だけ」をもとに、相談者への総合鑑定文を日本語で書いてください。
+
+# 書き方
+- 見出しは「あなたという人」「今年の流れ」「今日のあなた」「開運のヒント」の4つ（タロットや手相があれば、関係する見出しの中で触れる）
+- 全体で800〜1200字。です・ます調で、中学生にも読める言葉で
+- いくつかの占いが同じことを指しているところは「重なり」として強調し、食いちがうところは「両面」として前向きに読む
+- 結果にないこと（生年月日・家族・仕事の中身など）は想像で足さない
+- 病気・お金・進路などの大事な判断を、占いで決めつけない
+
+# 占いの結果
+${L.map(x => '- ' + x).join('\n')}`;
+  }
+  let reportName = false;
+  function viewReport(sec) {
+    if (!me()) return needProfile(sec, 'まとめ鑑定書');
+    const p = byId(totalPid) || me(); totalPid = p.id;
+    const R = reportData(p), ch = reportText(R, true), saved = (state.reports || {})[p.id];
+    const plain = `星詠みの館 まとめ鑑定書（${fullName(p)} さん・${jpDate(R.t)}）\n\n` + ch.map(([h, b]) => `■${h}\n${stripTags(b)}`).join('\n\n');
+    const hasLocal = 'LanguageModel' in window;
+    sec.innerHTML = `<div class="page-h"><h1>まとめ鑑定書</h1><p>四柱推命・九星・星座・数秘・姓名判断・手相・タロット・今日の運勢を重ねて、ひとつの文章にまとめます。</p></div>
+      ${profilePicker(p.id)}
+      ${teller(`${R.src.length}つの占いを重ねて読んだにゃ。いちばん多くの占いが指したのは「${TH[R.top].name}」だったにゃ。`)}
+      <div class="card gold report"><h2>${esc(fullName(p))} さんの鑑定書 <span class="hint">${jpDate(R.t)}</span></h2>
+        <div class="th-bars" aria-label="5つの力に置きかえた占いの数">${TH.map((x, i) => `<div class="bar-row"><span>${x.name}</span><span class="track"><span class="fill" data-w="${Math.round(R.cnt[i] / R.src.length * 100)}"></span></span><span class="v num">${R.cnt[i]}つ</span></div>`).join('')}</div>
+        ${ch.map(([h, b]) => `<h3>${h}</h3><p>${b}</p>`).join('').replace(/<p>(<ul>[\s\S]*?<\/ul>)<\/p>/g, '$1')}
+        <details class="th-how"><summary>「5つの力」の読み方</summary><p class="sub">占いどうしは言葉がちがうので、それぞれの結果を五行の考え方で5つの力に置きかえて数えています。木＝のびる、火＝かがやく、土＝ささえる、金＝見きわめる、水＝感じとる。星座の火・地・風・水、数秘のライフパス、姓名判断の人格の画数（下1けた）、手の形も同じように置きかえます。</p>
+        <ul class="sub">${R.src.map(s => `<li>${s[0]}：${esc(s[1])} → ${TH[s[2]].name}</li>`).join('')}</ul></details>
+        <div class="row end"><button class="btn" type="button" id="repCopy">鑑定書の文をコピー</button></div></div>
+      ${saved ? `<div class="card" id="aiSaved"><h2>AIが書いた鑑定文 <span class="hint">${new Date(saved.at).toLocaleDateString('ja-JP')}に保存</span></h2><div class="ai-text">${esc(saved.text).replace(/\n/g, '<br>')}</div><div class="row end"><button class="btn ghost" type="button" id="aiDel">消す</button></div></div>` : ''}
+      <div class="card"><h2>AIにもっと自然な文章にしてもらう</h2>
+        <p>上の結果を、AIへの頼み文にまとめました。コピーして、ふだん使っているAI（ChatGPT・Claude・Gemini など）に貼ってください。<b>生年月日は入れず、占いの結果だけ</b>を渡します。</p>
+        <label class="check"><input type="checkbox" id="aiName" ${reportName ? 'checked' : ''}>名前（下の名前）も入れる</label>
+        <details><summary>頼み文の中身を見る</summary><pre class="ai-prompt" id="aiPrompt">${esc(aiPrompt(R, reportName))}</pre></details>
+        <div class="row end" style="flex-wrap:wrap"><a class="btn" href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT を開く</a><a class="btn" href="https://claude.ai/new" target="_blank" rel="noopener">Claude を開く</a><a class="btn" href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini を開く</a><button class="btn primary" type="button" id="aiCopy">頼み文をコピー</button></div>
+        ${hasLocal ? `<div class="note info" id="aiLocalRow" hidden style="margin-top:var(--s3)"><b>この端末のAIでも書けます</b><span>ブラウザに入っているAIを使います。外へは何も送りません（初回はAIの準備に時間がかかります）。</span><button class="btn" type="button" id="aiLocal">この端末のAIで書く</button></div><div id="aiLocalOut" class="ai-text" aria-live="polite"></div>` : ''}
+        <h3>AIの返事を保存する</h3>
+        <div class="field"><label for="aiPaste">AIが書いた文章を貼りつけ</label><textarea id="aiPaste" rows="5" placeholder="ここに貼ると、この鑑定書と一緒に保存できます"></textarea><p class="msg" id="aiErr" hidden></p></div>
+        <div class="row end"><button class="btn" type="button" id="aiSave">貼った文章を保存</button></div></div>`;
+    animateBars(sec);
+    const pp = $('#pp', sec); if (pp) pp.addEventListener('change', () => { totalPid = pp.value; route(); });
+    $('#repCopy', sec).addEventListener('click', () => navigator.clipboard.writeText(plain).then(() => toast('鑑定書の文をコピーしました'), () => toast('コピーできませんでした')));
+    $('#aiName', sec).addEventListener('change', e => { reportName = e.target.checked; $('#aiPrompt', sec).textContent = aiPrompt(R, reportName); });
+    $('#aiCopy', sec).addEventListener('click', () => navigator.clipboard.writeText(aiPrompt(R, reportName)).then(() => toast('頼み文をコピーしました。AIの入力欄に貼ってください'), () => toast('コピーできませんでした。「頼み文の中身を見る」から選んでコピーしてください')));
+    const keep = (text, src) => { state.reports = state.reports || {}; const old = state.reports[p.id]; state.reports[p.id] = { at: Date.now(), text: text.trim().slice(0, 6000), src }; save(); addHistory({ type: 'report', title: 'まとめ鑑定書（AIの文章）', sub: fullName(p) }); route(); if (old) toastUndo('AIの文章を保存しました（前の文章と入れかえ）', () => { state.reports[p.id] = old; save(); route(); }); else toast('AIの文章を保存しました'); };
+    $('#aiSave', sec).addEventListener('click', () => { const v = $('#aiPaste', sec).value; if (v.trim().length < 20) { const m = $('#aiErr', sec); m.hidden = false; m.textContent = '⚠ AIの返事を貼りつけてから保存してください（20字以上）'; $('#aiPaste', sec).focus(); return; } keep(v, 'paste'); });
+    const ad = $('#aiDel', sec); if (ad) ad.addEventListener('click', () => { const old = state.reports[p.id]; delete state.reports[p.id]; save(); route(); toastUndo('AIの文章を消しました', () => { state.reports[p.id] = old; save(); route(); }); });
+    const al = $('#aiLocal', sec);
+    if (al) LanguageModel.availability({ expectedInputs: [{ type: 'text', languages: ['ja'] }], expectedOutputs: [{ type: 'text', languages: ['ja'] }] }).then(a => { if (a !== 'unavailable') $('#aiLocalRow', sec).hidden = false; }, () => {});
+    if (al) al.addEventListener('click', async () => {
+      const out = $('#aiLocalOut', sec), opt = { expectedInputs: [{ type: 'text', languages: ['ja'] }], expectedOutputs: [{ type: 'text', languages: ['ja'] }] };
+      al.disabled = true; out.textContent = 'AIを準備しています…';
+      try {
+        if ((await LanguageModel.availability(opt)) === 'unavailable') throw new Error('この端末では使えません');
+        const s = await LanguageModel.create({ ...opt, monitor(m) { m.addEventListener('downloadprogress', e => { out.textContent = `AIを準備しています… ${Math.round(e.loaded * 100)}%`; }); } });
+        let txt = ''; out.textContent = '';
+        for await (const c of s.promptStreaming(aiPrompt(R, reportName))) { txt += c; out.textContent = txt; }
+        s.destroy && s.destroy();
+        out.insertAdjacentHTML('afterend', '<div class="row end" id="aiLocalKeep"><button class="btn" type="button">この文章を保存</button></div>');
+        $('#aiLocalKeep button', sec).addEventListener('click', () => keep(txt, 'local'));
+      } catch (e) { out.textContent = `この端末のAIは使えませんでした（${e.message || e}）。頼み文をコピーして、ふだんのAIに貼ってください。`; }
+      al.disabled = false;
+    });
+  }
   const VENUES = { 中央競馬: ['札幌', '函館', '福島', '新潟', '東京', '中山', '中京', '京都', '阪神', '小倉'], 地方競馬: ['帯広（ばんえい）', '門別', '盛岡', '水沢', '浦和', '船橋', '大井', '川崎', '金沢', '笠松', '名古屋', '園田', '姫路', '高知', '佐賀'] };
   const K = { date: null, venue: '東京', race: 11, heads: 16, pid: null, useCard: true, shake: 0 };
   function viewKeiba(sec) {
@@ -1646,7 +1805,7 @@
       <div class="row end"><a class="btn primary" href="#home">今日のおつかいを見る</a></div>`;
   }
   const isNewKey = key => !state.history.some(x => x.key === key);
-  const TYPE_NAME = { tarot: 'タロット', keiba: '3連単', aisho: '相性', kuji: 'おみくじ', palm: '手相', dowse: '振り子' };
+  const TYPE_NAME = { tarot: 'タロット', keiba: '3連単', aisho: '相性', kuji: 'おみくじ', palm: '手相', dowse: '振り子', report: '鑑定書' };
   // 日記のおつかい：今日のカードへ
   document.addEventListener('click', e => { const b = e.target.closest('[data-go-daily]'); if (!b) return; const d = $('#dailyCard'); if (d) { d.scrollIntoView({ behavior: 'smooth', block: 'center' }); d.focus({ preventScroll: true }); toast(d.classList.contains('flipped') ? 'カードの下の「当たった？」から日記をつけてにゃ' : 'まず今日のカードをめくってにゃ'); } });
   function viewHistory(sec, arg) {
@@ -1685,7 +1844,7 @@
   const helpers = () => ({ F, $, $$, esc, teller, sfx, toast, route, me, save, addHistory, animateBars, downloadCanvas, state: () => state });
   const viewPalm = sec => window.PalmView(sec, helpers());
   const viewDowse = sec => window.DowseView(sec, helpers());
-  const VIEWS = { dowsing: viewDowse, palm: viewPalm, home: viewHome, profile: viewProfile, tarot: viewTarot, total: viewTotal, aisho: viewAisho, keiba: viewKeiba, history: viewHistory, omikuji: viewOmikuji, zukan: viewZukan, letter: viewLetter, pair: viewPair, wishes: viewWishes, review: viewReview, secrets: viewSecrets, birthday: viewBirthday, gift: viewGift, banzuke: viewBanzuke };
+  const VIEWS = { report: viewReport, dowsing: viewDowse, palm: viewPalm, home: viewHome, profile: viewProfile, tarot: viewTarot, total: viewTotal, aisho: viewAisho, keiba: viewKeiba, history: viewHistory, omikuji: viewOmikuji, zukan: viewZukan, letter: viewLetter, pair: viewPair, wishes: viewWishes, review: viewReview, secrets: viewSecrets, birthday: viewBirthday, gift: viewGift, banzuke: viewBanzuke };
   // タロットのタブを押し直したら最初から
   document.addEventListener('click', e => { const a = e.target.closest('a[href="#tarot"]'); if (a && currentView === 'tarot' && T.phase !== 'setup') { T.phase = 'setup'; route(); } });
   route();
