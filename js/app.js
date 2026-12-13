@@ -216,7 +216,8 @@
     currentView = VIEWS[v] ? v : 'home';
     if (currentView !== 'tarot' && T.phase !== 'setup') T.phase = 'setup';
     if (currentView !== 'palm' && window.PalmReset) window.PalmReset();
-    renderNav(['profile', 'omikuji', 'zukan', 'letter', 'pair', 'wishes', 'review', 'secrets', 'birthday', 'gift', 'banzuke'].includes(currentView) ? '' : currentView);
+    if (currentView !== 'dowsing' && window.DowseStop) window.DowseStop();
+    renderNav(['profile', 'omikuji', 'zukan', 'letter', 'pair', 'wishes', 'review', 'secrets', 'birthday', 'gift', 'banzuke', 'dowsing'].includes(currentView) ? '' : currentView);
     main.innerHTML = '';
     main.className = 'wrap';
     const sec = document.createElement('section'); sec.className = 'view'; main.appendChild(sec);
@@ -299,6 +300,7 @@
         <a href="#aisho"><svg aria-hidden="true"><use href="#i-heart"/></svg><span><b>相性占い</b><small>ふたりの星の重なり・相性リンク</small></span></a>
         <a href="#keiba"><svg aria-hidden="true"><use href="#i-horse"/></svg><span><b>ラッキー3連単</b><small>今日の運勢から馬番を導く</small></span></a>
         <a href="#omikuji"><svg aria-hidden="true"><use href="#i-kuji"/></svg><span><b>おみくじ</b><small>1日1回、運だめし</small></span></a>
+        <a href="#dowsing"><svg aria-hidden="true"><use href="#i-pend"/></svg><span><b>振り子ダウジング</b><small>はい・いいえ、選択肢、馬番を振り子で</small></span></a>
       </div>
       ${p ? errandHTML() + calendarHTML(p) : ''}
       <h2 class="sec-h">集める・ふり返る</h2>
@@ -1598,7 +1600,7 @@
   }
   function meet(id) { state.met[id] = (state.met[id] || 0) + 1; }
   /* ---------- ルナのおつかい（1日3つ） ---------- */
-  const ERRANDS = { tarot: ['タロットを1回引く', '#tarot'], palm: ['手相を見てもらう', '#palm'], aisho: ['だれかとの相性を見る', '#aisho'], keiba: ['ラッキー3連単を出す', '#keiba'], kuji: ['おみくじを引く', '#omikuji'], diary: ['今日のカードの日記をつける', '#home'], letter: ['ルナの手紙を読む', '#letter'], zukan: ['カード図鑑をながめる', '#zukan'], total: ['総合鑑定を見る', '#total'], pair: ['相性リンクを作る', '#aisho'] };
+  const ERRANDS = { tarot: ['タロットを1回引く', '#tarot'], palm: ['手相を見てもらう', '#palm'], aisho: ['だれかとの相性を見る', '#aisho'], keiba: ['ラッキー3連単を出す', '#keiba'], kuji: ['おみくじを引く', '#omikuji'], diary: ['今日のカードの日記をつける', '#home'], letter: ['ルナの手紙を読む', '#letter'], zukan: ['カード図鑑をながめる', '#zukan'], total: ['総合鑑定を見る', '#total'], pair: ['相性リンクを作る', '#aisho'], dowse: ['振り子にたずねる', '#dowsing'] };
   const LUNA_SECRET = ['実はね、ルナは月の満ち欠けで毛の色が少し変わるにゃ。', 'カードは、あなたが迷ったときほど本当のことを言うにゃ。', '今日いちばんの開運は「ありがとう」を3回言うことにゃ。', 'ルナのお気に入りのカードは「星」。見るとしっぽがふくらむにゃ。', 'よい運は、半分くらい人に分けるとふえるにゃ。', '占いの館の地下には、まだ誰も見たことのないカードが眠っているらしいにゃ…。', '今夜は窓から空を見て。星がひとつ、あなたに手をふってるにゃ。',
     'ルナが館に来たのは、流れ星が7つ続けて落ちた夜だったにゃ。', '水晶玉は、のぞく人の気分で色が変わるにゃ。今日は何色に見える？', '「塔」のカードは怖がられるけど、本当は古い殻をこわしてくれる友だちにゃ。', 'ルナは占いの前に、かならず前足をなめて身を清めるにゃ。', '館の時計は、満月の夜だけ1分おくれるにゃ。だれも理由を知らないにゃ。', '迷ったら、右の道。…というのは、ルナの気分にゃ。', '9番の「隠者」のランプには、ルナのひげが1本入っているらしいにゃ。',
     'カードを切るときに鼻歌を歌うと、カードのごきげんがよくなるにゃ。', '「愚者」の犬とルナは、昔ちょっとだけけんかしたことがあるにゃ。', 'よく当たる日は、たいてい朝ごはんをちゃんと食べた日にゃ。', 'ルナのしっぽの先の白い毛は、願いを1つかなえた数だけ増えるらしいにゃ。', '星座は、遠い昔の人がつくった「空の絵本」にゃ。', '金運を上げたいなら、まずお財布のレシートを出すことにゃ。',
@@ -1644,7 +1646,7 @@
       <div class="row end"><a class="btn primary" href="#home">今日のおつかいを見る</a></div>`;
   }
   const isNewKey = key => !state.history.some(x => x.key === key);
-  const TYPE_NAME = { tarot: 'タロット', keiba: '3連単', aisho: '相性', kuji: 'おみくじ', palm: '手相' };
+  const TYPE_NAME = { tarot: 'タロット', keiba: '3連単', aisho: '相性', kuji: 'おみくじ', palm: '手相', dowse: '振り子' };
   // 日記のおつかい：今日のカードへ
   document.addEventListener('click', e => { const b = e.target.closest('[data-go-daily]'); if (!b) return; const d = $('#dailyCard'); if (d) { d.scrollIntoView({ behavior: 'smooth', block: 'center' }); d.focus({ preventScroll: true }); toast(d.classList.contains('flipped') ? 'カードの下の「当たった？」から日記をつけてにゃ' : 'まず今日のカードをめくってにゃ'); } });
   function viewHistory(sec, arg) {
@@ -1680,9 +1682,10 @@
     clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.classList.remove('show'); t.style.pointerEvents = 'none'; }, 5000);
   }
 
-  const helpers = () => ({ F, $, $$, esc, teller, sfx, toast, route, me, save, addHistory, animateBars, downloadCanvas });
+  const helpers = () => ({ F, $, $$, esc, teller, sfx, toast, route, me, save, addHistory, animateBars, downloadCanvas, state: () => state });
   const viewPalm = sec => window.PalmView(sec, helpers());
-  const VIEWS = { palm: viewPalm, home: viewHome, profile: viewProfile, tarot: viewTarot, total: viewTotal, aisho: viewAisho, keiba: viewKeiba, history: viewHistory, omikuji: viewOmikuji, zukan: viewZukan, letter: viewLetter, pair: viewPair, wishes: viewWishes, review: viewReview, secrets: viewSecrets, birthday: viewBirthday, gift: viewGift, banzuke: viewBanzuke };
+  const viewDowse = sec => window.DowseView(sec, helpers());
+  const VIEWS = { dowsing: viewDowse, palm: viewPalm, home: viewHome, profile: viewProfile, tarot: viewTarot, total: viewTotal, aisho: viewAisho, keiba: viewKeiba, history: viewHistory, omikuji: viewOmikuji, zukan: viewZukan, letter: viewLetter, pair: viewPair, wishes: viewWishes, review: viewReview, secrets: viewSecrets, birthday: viewBirthday, gift: viewGift, banzuke: viewBanzuke };
   // タロットのタブを押し直したら最初から
   document.addEventListener('click', e => { const a = e.target.closest('a[href="#tarot"]'); if (a && currentView === 'tarot' && T.phase !== 'setup') { T.phase = 'setup'; route(); } });
   route();

@@ -340,6 +340,16 @@ table.meishiki{border-collapse:separate;border-spacing:6px;margin:0 auto}
 #perr a{display:inline-block;padding:10px 0}
 .hist .chip{align-self:flex-start;margin-top:2px}
 .note.moon{border-left-color:var(--accent)}
+.dw-board{display:grid;justify-items:center;gap:var(--s3)}
+.dw-board canvas{display:block;touch-action:none;border-radius:50%;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.dw-board canvas:active{cursor:grabbing}
+.dw-board .row{width:100%}
+.dw-status{margin:0;min-height:3.5em;text-align:center;color:var(--sub);font-size:var(--fs-sm)}
+.dw-prog{width:min(440px,100%);height:8px;border-radius:var(--r-pill);background:var(--soft);overflow:hidden}
+.dw-prog span{display:block;height:100%;width:0;background:var(--accent);transition:width .1s linear}
+.dw-big{font-family:var(--f-head);font-size:var(--fs-display);font-weight:900;color:var(--accent-text);text-align:center;margin:var(--s2) 0;line-height:1.3}
+.dw-why summary{cursor:pointer;font-weight:700;min-height:var(--tap);display:flex;align-items:center}
+.dw-why p{margin:var(--s2) 0 0}
 .diary{margin-top:var(--s3);display:grid;gap:var(--s2)}
 .diary .lbl{font-weight:700;font-size:var(--fs-sm)}
 .diary input{min-height:var(--tap);border:1px solid var(--line2);border-radius:var(--r-sm);background:var(--bg);color:var(--ink);padding:0 var(--s3);font:inherit}
@@ -500,6 +510,7 @@ table.meishiki{border-collapse:separate;border-spacing:6px;margin:0 auto}
     <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
     <symbol id="i-hand" viewBox="0 0 24 24"><path d="M7 21c-1.5-2-3-4.5-3.5-6.5-.3-1.2 1.2-1.8 2-.8L7 15V5.5a1.2 1.2 0 0 1 2.4 0V11V3.8a1.2 1.2 0 0 1 2.4 0V11V4.8a1.2 1.2 0 0 1 2.4 0V11.5V7a1.2 1.2 0 0 1 2.4 0v8c0 3-1.5 6-3 6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="i-pend" viewBox="0 0 24 24"><path d="M5 3h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12 3l3 10" stroke="currentColor" stroke-width="1.4"/><path d="M15 13l-2.6 2.6 3.6 4.4 2.6-3.6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 19a9 9 0 0 1-2-5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="1.5 2" stroke-linecap="round"/></symbol>
     <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 6.5 12 13l8.5-6.5" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
     <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 7v5l3.5 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
     <symbol id="i-kuji" viewBox="0 0 24 24"><path d="M8 8h8l-1 13H9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M11 8V3h2v5" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
@@ -538,6 +549,7 @@ table.meishiki{border-collapse:separate;border-spacing:6px;margin:0 auto}
 <script src="js/data.js"></script>
 <script src="js/fortune.js"></script>
 <script src="js/palm.js"></script>
+<script src="js/dowse.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
